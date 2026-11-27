@@ -7,6 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js"></script>
 <style>
@@ -85,13 +86,22 @@
 .toast{background:var(--ink);color:#fff;border-radius:10px;padding:11px 16px;font-size:12px;font-weight:700;box-shadow:0 14px 34px rgba(0,0,0,.25);max-width:320px;line-height:1.5}
 .toast.ok{background:#065f46}
 .toast.error{background:#991b1b}
+
+/* ── China Map ───────────────────────────────────────────── */
+.chart-box.map-box{height:430px}
+.map-canvas{width:100%;height:100%}
+.map-legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.map-legend-item{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:800;background:#fff;color:var(--ink)}
+.map-legend-item i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.map-legend-item b{color:var(--muted);font-weight:900}
+.map-msg{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:13px;line-height:1.6;padding:20px}
 </style>
 </head>
 <body>
 <header class="header"><div><div class="eyebrow"><span class="dot"></span><span data-i18n="eyebrow"></span></div><h1 data-i18n="title"></h1><p data-i18n="subtitle"></p></div><div class="header-right"><div class="lang-toggle" role="group" aria-label="Language switch"><button id="langZh" class="active" type="button">中文简体</button><button id="langKo" type="button">한국어</button><button id="langEn" type="button">English</button></div><button class="drive-status-btn" id="editModeBtn" type="button" style="display:none" onclick="toggleEditMode()"><span class="dot"></span><span id="editModeLabel">🔒 编辑模式</span></button><button class="drive-status-btn" id="driveStatusBtn" type="button" style="display:none" onclick="handleDriveStatusClick()"><span class="dot" id="driveStatusDot"></span><span id="driveStatusLabel">连接 Google Drive</span></button><button class="sync-pill" id="syncPill" type="button" style="display:none" onclick="retryShared()"><span class="dot"></span><span id="syncPillLabel"></span></button><span class="sync-pending-wrap" id="sharedStatusWrap" style="display:none"><button class="sync-pending-btn" id="sharedStatusBtn" type="button" style="border-radius:999px" onclick="retryShared()"></button></span><div class="hero-kpi"><div class="label" data-i18n="heroTotalLabel"></div><div class="value" id="heroTotal">—</div></div><div class="hero-kpi"><div class="label" data-i18n="heroUniqueLabel"></div><div class="value" id="heroUnique">—</div></div><div class="hero-kpi"><div class="label" data-i18n="heroActiveLabel"></div><div class="value" id="heroActive">—</div></div></div></header>
 <nav class="nav"><button class="active" data-page="overview" data-i18n="navOverview"></button><button data-page="region" data-i18n="navRegion"></button><button data-page="timeline" data-i18n="navTimeline"></button><button data-page="data" data-i18n="navData"></button><button data-page="quality" data-i18n="navQuality"></button></nav>
 <main class="main"><section class="filter-panel"><div class="filters"><div class="fg"><label data-i18n="filterSearch"></label><input id="searchInput" data-i18n-placeholder="searchPlaceholder" /></div><div class="fg"><label data-i18n="filterRegion"></label><select id="regionFilter"></select></div><div class="fg"><label data-i18n="filterProvince"></label><select id="provinceFilter"></select></div><div class="fg"><label data-i18n="filterType"></label><select id="typeFilter"></select></div><div class="fg"><label data-i18n="filterStatus"></label><select id="statusFilter"></select></div><div class="fg"><label data-i18n="filterYear"></label><select id="yearFilter"></select></div><button class="btn secondary" id="clearBtn" data-i18n="clearBtn"></button></div></section>
-<section id="overview" class="page active"><div class="note" id="loadStatusNote" style="display:none"></div><div class="grid-kpi"><div class="card kpi"><div class="k-label" data-i18n="kTotal"></div><div class="k-value" id="kTotal">—</div><div class="k-sub" data-i18n="kTotalSub"></div></div><div class="card kpi"><div class="k-label" data-i18n="kUnique"></div><div class="k-value" id="kUnique">—</div><div class="k-sub" data-i18n="kUniqueSub"></div></div><div class="card kpi"><div class="k-label" data-i18n="kRegions"></div><div class="k-value" id="kRegions">—</div><div class="k-sub" data-i18n="kRegionsSub"></div></div><div class="card kpi"><div class="k-label" data-i18n="kProvinces"></div><div class="k-value" id="kProvinces">—</div><div class="k-sub" data-i18n="kProvincesSub"></div></div><div class="card kpi"><div class="k-label" data-i18n="kActive"></div><div class="k-value" id="kActive">—</div><div class="k-sub" data-i18n="kActiveSub"></div></div><div class="card kpi"><div class="k-label" data-i18n="kExpiring"></div><div class="k-value" id="kExpiring">—</div><div class="k-sub" data-i18n="kExpiringSub"></div></div></div><div class="chart-grid"><div class="card"><div class="section-title"><h2 data-i18n="chartRegionTitle"></h2><span class="sub" data-i18n="chartRegionSub"></span></div><div class="chart-box"><canvas id="regionChart"></canvas></div></div><div class="card"><div class="section-title"><h2 data-i18n="chartStatusTitle"></h2><span class="sub" data-i18n="chartStatusSub"></span></div><div class="chart-box"><canvas id="statusChart"></canvas></div></div></div><div class="chart-grid"><div class="card"><div class="section-title"><h2 data-i18n="chartProvinceTitle"></h2><span class="sub" data-i18n="chartProvinceSub"></span></div><div class="chart-box"><canvas id="provinceChart"></canvas></div></div><div class="card"><div class="section-title"><h2 data-i18n="chartTypeTitle"></h2><span class="sub" data-i18n="chartTypeSub"></span></div><div class="chart-box"><canvas id="typeChart"></canvas></div></div></div></section>
+<section id="overview" class="page active"><div class="note" id="loadStatusNote" style="display:none"></div><div class="grid-kpi"><div class="card kpi"><div class="k-label" data-i18n="kTotal"></div><div class="k-value" id="kTotal">—</div><div class="k-sub" data-i18n="kTotalSub"></div></div><div class="card kpi"><div class="k-label" data-i18n="kUnique"></div><div class="k-value" id="kUnique">—</div><div class="k-sub" data-i18n="kUniqueSub"></div></div><div class="card kpi"><div class="k-label" data-i18n="kRegions"></div><div class="k-value" id="kRegions">—</div><div class="k-sub" data-i18n="kRegionsSub"></div></div><div class="card kpi"><div class="k-label" data-i18n="kProvinces"></div><div class="k-value" id="kProvinces">—</div><div class="k-sub" data-i18n="kProvincesSub"></div></div><div class="card kpi"><div class="k-label" data-i18n="kActive"></div><div class="k-value" id="kActive">—</div><div class="k-sub" data-i18n="kActiveSub"></div></div><div class="card kpi"><div class="k-label" data-i18n="kExpiring"></div><div class="k-value" id="kExpiring">—</div><div class="k-sub" data-i18n="kExpiringSub"></div></div></div><div class="chart-grid"><div class="card"><div class="section-title"><h2 data-i18n="chartRegionTitle"></h2><span class="sub" data-i18n="chartRegionSub"></span></div><div class="chart-box map-box"><div id="regionMap" class="map-canvas"></div></div><div class="map-legend" id="regionLegend"></div></div><div class="card"><div class="section-title"><h2 data-i18n="chartStatusTitle"></h2><span class="sub" data-i18n="chartStatusSub"></span></div><div class="chart-box"><canvas id="statusChart"></canvas></div></div></div><div class="chart-grid"><div class="card"><div class="section-title"><h2 data-i18n="chartProvinceTitle"></h2><span class="sub" data-i18n="chartProvinceSub"></span></div><div class="chart-box map-box"><div id="provinceMap" class="map-canvas"></div></div></div><div class="card"><div class="section-title"><h2 data-i18n="chartTypeTitle"></h2><span class="sub" data-i18n="chartTypeSub"></span></div><div class="chart-box"><canvas id="typeChart"></canvas></div></div></div></section>
 <section id="region" class="page"><div class="section-title"><h2 data-i18n="regionMatrixTitle"></h2><span class="sub" data-i18n="regionMatrixSub"></span></div><div class="region-layout"><div class="side-list" id="regionCards"></div><div class="card"><div class="section-title"><h2 id="regionTitle"></h2><span class="sub" id="regionMeta">—</span></div><div class="table-wrap"><table id="provinceSummaryTable"></table></div></div></div></section>
 <section id="timeline" class="page"><div class="chart-grid"><div class="card"><div class="section-title"><h2 data-i18n="timelineTitle"></h2><span class="sub" data-i18n="timelineSub"></span></div><div class="chart-box"><canvas id="timelineChart"></canvas></div></div><div class="card"><div class="section-title"><h2 data-i18n="recentTitle"></h2><span class="sub" data-i18n="recentSub"></span></div><div class="table-wrap"><table id="recentTable"></table></div></div></div><div class="card"><div class="section-title"><h2 data-i18n="expiryTitle"></h2><span class="sub" data-i18n="expirySub"></span></div><div class="table-wrap"><table id="expiryTable"></table></div></div></section>
 <section id="data" class="page"><div class="export-row"><button class="btn secondary" onclick="downloadCSV()" data-i18n="downloadCsv"></button><button class="btn secondary" onclick="window.print()" data-i18n="printPdf"></button></div><div class="meta-row"><span id="dataMeta">—</span><span data-i18n="dataLimit"></span></div><div class="table-wrap"><table id="detailTable"></table></div></section>
@@ -305,7 +315,7 @@ function setLang(lang){LANG=lang;document.documentElement.lang=lang==='ko'?'ko':
 function filteredRows(){const q=searchInput.value.trim().toLowerCase(),rf=regionFilter.value,pf=provinceFilter.value,tf=typeFilter.value,sf=statusFilter.value,yf=yearFilter.value;return RAW.filter(r=>{const hay=[r.chineseName,r.koreanName,r.province,r.region,r.programModel,r.direction,r.status,r.counterpartyType,r.counterpartyGroup,r.notes,val(r.province),val(r.region),val(r.status),val(r.counterpartyType)].join(' ').toLowerCase();if(q&&!hay.includes(q))return false;if(rf&&r.region!==rf)return false;if(pf&&r.province!==pf)return false;if(tf&&r.programModel!==tf)return false;if(sf&&r.status!==sf)return false;if(yf&&String(r.signedYear)!==String(yf))return false;return true})}
 function setKpis(rows){const unique=uniq(rows.map(r=>r.chineseName)).length,regions=uniq(rows.map(r=>r.region)).length,provinces=uniq(rows.map(r=>r.province)).length,active=rows.filter(r=>r.status==='Ongoing').length,expired=rows.filter(r=>r.status==='Expired').length;heroTotal.textContent=fmt(BASE_SUMMARY.total);heroUnique.textContent=fmt(BASE_SUMMARY.uniquePartners);heroActive.textContent=fmt(BASE_SUMMARY.activeKnown);kTotal.textContent=fmt(rows.length);kUnique.textContent=fmt(unique);kRegions.textContent=fmt(regions);kProvinces.textContent=fmt(provinces);kActive.textContent=fmt(active);kExpiring.textContent=fmt(expired)}
 function renderChart(id,type,labels,data,opts={}){const ctx=document.getElementById(id);if(!ctx)return;if(charts[id])charts[id].destroy();charts[id]=new Chart(ctx,{type,data:{labels:labels.map(x=>val(x)),datasets:[{label:opts.label||t('recordsLabel'),data,backgroundColor:opts.colors||COLORS,borderColor:opts.borderColor||COLORS[0],borderWidth:opts.borderWidth??1.5,tension:.32,fill:opts.fill??false}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:opts.indexAxis||'x',plugins:{legend:{display:opts.legend??(type==='doughnut'||type==='pie'),position:'bottom',labels:{boxWidth:10,usePointStyle:true}},tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${fmt(ctx.raw)}`}}},scales:opts.scales===false?{}:{x:{ticks:{color:'#7b7468'},grid:{color:'rgba(223,216,206,.55)'}},y:{ticks:{color:'#7b7468'},grid:{color:'rgba(223,216,206,.55)'}}}}})}
-function drawOverview(rows){const rc=countBy(rows,'region');renderChart('regionChart','bar',rc.map(x=>x[0]),rc.map(x=>x[1]),{indexAxis:'y',legend:false,label:t('recordsLabel')});const statusKeys=[...STATUS_ORDER,...uniq(rows.map(r=>r.status)).filter(s=>!STATUS_ORDER.includes(s))];const sc=statusKeys.map(s=>[s,rows.filter(r=>r.status===s).length]);renderChart('statusChart','doughnut',sc.map(x=>x[0]),sc.map(x=>x[1]),{scales:false});const pc=countBy(rows,'province').slice(0,15);renderChart('provinceChart','bar',pc.map(x=>x[0]),pc.map(x=>x[1]),{indexAxis:'y',legend:false,label:t('recordsLabel')});const tc=countBy(rows,'programModel');renderChart('typeChart','doughnut',tc.map(x=>x[0]),tc.map(x=>x[1]),{scales:false})}
+function drawOverview(rows){drawChinaMaps(rows);const statusKeys=[...STATUS_ORDER,...uniq(rows.map(r=>r.status)).filter(s=>!STATUS_ORDER.includes(s))];const sc=statusKeys.map(s=>[s,rows.filter(r=>r.status===s).length]);renderChart('statusChart','doughnut',sc.map(x=>x[0]),sc.map(x=>x[1]),{scales:false});const tc=countBy(rows,'programModel');renderChart('typeChart','doughnut',tc.map(x=>x[0]),tc.map(x=>x[1]),{scales:false})}
 function makeTable(el,headers,rows,empty){const table=document.getElementById(el);if(!rows.length){table.innerHTML=`<tr><td style="padding:28px;text-align:center;color:#7b7468">${empty||t('noData')}</td></tr>`;return}table.innerHTML=`<thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody>`}
 function drawRegion(rows){const regions=countBy(rows,'region'),holder=regionCards;holder.innerHTML=`<div class="region-card ${selectedRegion===''?'active':''}" onclick="selectedRegion=''; drawRegion(currentRows)"><span>${t('allRegions')}</span><small>${fmt(rows.length)}</small></div>`+regions.map(([rg,n])=>`<div class="region-card ${selectedRegion===rg?'active':''}" onclick="selectedRegion='${safe(rg)}'; drawRegion(currentRows)"><span>${safe(val(rg))}</span><small>${fmt(n)}</small></div>`).join('');const scoped=selectedRegion?rows.filter(r=>r.region===selectedRegion):rows;regionTitle.textContent=selectedRegion?val(selectedRegion):t('allRegions');regionMeta.textContent=interpolate(t('regionMeta'),{n:fmt(scoped.length),u:fmt(uniq(scoped.map(r=>r.chineseName)).length)});const byProvince=countBy(scoped,'province').map(([p,n])=>{const prs=scoped.filter(r=>r.province===p),typeMap=Object.fromEntries(countBy(prs,'counterpartyGroup'));return`<tr><td><span class="pill region">${safe(val(p))}</span></td><td>${fmt(n)}</td><td>${fmt(uniq(prs.map(r=>r.chineseName)).length)}</td><td>${fmt(typeMap['本科院校']||0)}</td><td>${fmt(typeMap['专科院校']||0)}</td><td>${fmt(typeMap['高中']||0)}</td><td>${fmt(typeMap['机构']||0)}</td><td>${fmt(Object.entries(typeMap).filter(([k])=>!['本科院校','专科院校','高中','机构'].includes(k)).reduce((s,kv)=>s+kv[1],0))}</td></tr>`});makeTable('provinceSummaryTable',t('thProvince'),byProvince)}
 function drawTimeline(rows){const years=uniq(rows.map(r=>r.signedYear)).sort((a,b)=>a-b),counts=years.map(y=>rows.filter(r=>r.signedYear===y).length);renderChart('timelineChart','line',years,counts,{legend:false,label:t('signedRecord'),borderColor:'#0f766e',colors:['rgba(15,118,110,.18)'],fill:true});const recent=rows.filter(r=>r.signedYear).sort((a,b)=>(b.signedYear||0)-(a.signedYear||0)).map(r=>`<tr><td>${safe(r.signedRaw)}</td><td>${safe(displayName(r))}</td><td>${safe(val(r.province))}</td><td>${safe(r.programModel)}</td><td><span class="${statusClass(r.status)}">${safe(val(r.status))}</span></td></tr>`);makeTable('recentTable',t('thRecent'),recent);const exp=rows.filter(r=>r.status==='Expired').sort((a,b)=>(b.signedYear||0)-(a.signedYear||0)).slice(0,220).map(r=>`<tr><td><span class="${statusClass(r.status)}">${safe(val(r.status))}</span></td><td>${safe(r.endRaw)}</td><td>${safe(displayName(r))}</td><td>${safe(val(r.province))}</td><td>${safe(r.programModel)}</td></tr>`);makeTable('expiryTable',t('thExpiry'),exp,t('noExpiry'))}
@@ -875,9 +885,135 @@ function drawQuality(rows=currentRows){
   const dups=[...nameMap.entries()].filter(([name,arr])=>arr.length>1).sort((a,b)=>b[1].length-a[1].length).slice(0,80).map(([name,arr])=>`<tr><td><strong>${safe(LANG==='ko'?(arr[0].koreanName||name):name)}</strong></td><td>${fmt(arr.length)}</td><td>${safe(uniq(arr.map(r=>val(r.province))).join(' / '))}</td><td>${safe(uniq(arr.map(r=>r.programModel)).join(', '))}</td><td>${safe(uniq(arr.map(r=>r.signedRaw).filter(Boolean)).slice(0,12).join(', '))}</td></tr>`);
   makeTable('duplicateTable',t('thDup'),dups)
 }
+/* ── China maps (ECharts) ─────────────────────────────────── */
+const MAPS={};
+let MAP_SEQ=0, GEO_PROMISE=null, GEO_NAMES=[], GEO_RAW=null;
+const REGION_COLORS={'华北':'#2563eb','东北':'#0891b2','华东':'#0f766e','华中':'#ca8a04','华南':'#dc2626','西南':'#7c3aed','西北':'#b45309','港澳台':'#db2777'};
+const REGION_ORDER=['华北','东北','华东','华中','华南','西南','西北','港澳台'];
+const STD_REGION={};
+Object.entries({'华北':['北京','天津','河北','山西','内蒙古'],'东北':['辽宁','吉林','黑龙江'],'华东':['上海','江苏','浙江','安徽','福建','江西','山东'],'华中':['河南','湖北','湖南'],'华南':['广东','广西','海南'],'西南':['重庆','四川','贵州','云南','西藏'],'西北':['陕西','甘肃','青海','宁夏','新疆'],'港澳台':['香港','澳门','台湾']}).forEach(([rg,ps])=>ps.forEach(p=>STD_REGION[p]=rg));
+const PROV_RAW={};
+Object.keys(VAL_EN).forEach(k=>{if(/[(（]/.test(k))PROV_RAW[shortProv(k)]=k});
+const PROV_EXTRA={'西藏':{ko:'시짱',en:'Tibet'}};
+function shortProv(v){return String(v||'').split(/[(（]/)[0].trim()}
+function provLocal(s){
+  if(LANG==='zh')return s;
+  const raw=PROV_RAW[s];
+  if(raw)return val(raw);
+  const ex=PROV_EXTRA[s];
+  return ex?ex[LANG]:s;
+}
+function regionColor(rg){return REGION_COLORS[rg]||'#64748b'}
+function normGeoName(n){return String(n||'').replace(/(维吾尔|壮族|回族)?自治区$/,'').replace(/特别行政区$/,'').replace(/[省市]$/,'')}
+function loadChinaGeo(){
+  if(GEO_PROMISE)return GEO_PROMISE;
+  const urls=['https://cdn.jsdelivr.net/npm/echarts@4.9.0/map/json/china.json','https://fastly.jsdelivr.net/npm/echarts@4.9.0/map/json/china.json','https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json'];
+  GEO_PROMISE=(async()=>{
+    let last;
+    for(const u of urls){
+      try{
+        const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);
+        const g=await r.json();
+        g.features=(g.features||[]).filter(f=>f.properties&&f.properties.name);
+        g.features.forEach(f=>{f.properties.name=normGeoName(f.properties.name)});
+        echarts.registerMap('china_mou',g);
+        GEO_NAMES=g.features.map(f=>f.properties.name);GEO_RAW=g;
+        return g;
+      }catch(e){last=e}
+    }
+    GEO_PROMISE=null;throw last||new Error('geo load failed');
+  })();
+  return GEO_PROMISE;
+}
+function getMap(id){
+  if(!MAPS[id]){const el=document.getElementById(id);el.innerHTML='';MAPS[id]=echarts.init(el)}
+  return MAPS[id];
+}
+function mapMessage(msg){['regionMap','provinceMap'].forEach(id=>{const el=document.getElementById(id);if(el){if(MAPS[id]){MAPS[id].dispose();delete MAPS[id]}el.innerHTML='<div class="map-msg">'+msg+'</div>'}})}
+let REGION_GEO_NAMES=[], REGION_GEO_BUILT=false;
+function decodeRing(str,off){
+  const out=[];let px=off[0],py=off[1];
+  for(let i=0;i<str.length;i+=2){
+    let x=str.charCodeAt(i)-64,y=str.charCodeAt(i+1)-64;
+    x=(x>>1)^(-(x&1));y=(y>>1)^(-(y&1));
+    x+=px;y+=py;px=x;py=y;out.push([x/1024,y/1024]);
+  }
+  return out;
+}
+function geomToPolys(g){
+  const dec=(r,o)=>typeof r==='string'?decodeRing(r,o):r;
+  if(g.type==='Polygon')return [g.coordinates.map((r,i)=>dec(r,g.encodeOffsets&&g.encodeOffsets[i]))];
+  if(g.type==='MultiPolygon')return g.coordinates.map((poly,pi)=>poly.map((r,i)=>dec(r,g.encodeOffsets&&g.encodeOffsets[pi][i])));
+  return [];
+}
+function buildRegionGeo(provRegion){
+  if(REGION_GEO_BUILT)return;
+  const g=GEO_RAW, groups={};
+  g.features.forEach(f=>{
+    const n=f.properties.name, rg=provRegion[n]||STD_REGION[n];
+    if(!rg)return;
+    (groups[rg]=groups[rg]||[]).push(...geomToPolys(f.geometry));
+  });
+  REGION_GEO_NAMES=Object.keys(groups);
+  echarts.registerMap('china_region',{type:'FeatureCollection',features:REGION_GEO_NAMES.map(rg=>({type:'Feature',properties:{name:rg},geometry:{type:'MultiPolygon',coordinates:groups[rg]}}))});
+  REGION_GEO_BUILT=true;
+}
+async function drawChinaMaps(rows){
+  if(!document.getElementById('regionMap'))return;
+  if(typeof echarts==='undefined'){mapMessage(tr('地图组件（ECharts）载入失败，请检查网络后刷新页面。','지도 라이브러리(ECharts)를 불러오지 못했습니다. 네트워크를 확인하고 새로고침하세요.','Map library (ECharts) failed to load. Check your network and refresh.'));return}
+  const seq=++MAP_SEQ;
+  try{await loadChinaGeo()}
+  catch(e){mapMessage(tr('中国地图数据载入失败，请检查网络后刷新页面。','중국 지도 데이터를 불러오지 못했습니다. 네트워크를 확인하고 새로고침하세요.','China map data failed to load. Check your network and refresh.'));console.warn(e);return}
+  if(seq!==MAP_SEQ)return;
+  /* 省份 → 区域：优先用资料里的对应，没有资料的省份用标准分区 */
+  const provRegion={};
+  RAW.forEach(r=>{const p=shortProv(r.province);if(p&&r.region&&!provRegion[p])provRegion[p]=r.region});
+  const provCount={}, regionCount={};
+  rows.forEach(r=>{
+    const p=shortProv(r.province);if(p)provCount[p]=(provCount[p]||0)+1;
+    if(r.region)regionCount[r.region]=(regionCount[r.region]||0)+1;
+  });
+  const fontFamily="Inter,'Noto Sans SC','Noto Sans KR',system-ui,sans-serif";
+  /* ① 区域分布地图：同一区域的省份合并成一整块（不显示省界） */
+  buildRegionGeo(provRegion);
+  const regData=REGION_GEO_NAMES.map(rg=>{
+    const c=regionCount[rg]||0, col=c?regionColor(rg):'#e9e4da';
+    return {name:rg,value:c,itemStyle:{areaColor:col,borderColor:col,borderWidth:1}};
+  });
+  getMap('regionMap').setOption({
+    textStyle:{fontFamily},
+    tooltip:{trigger:'item',formatter:p=>`<b>${safe(val(p.name))}</b><br>${safe(t('recordsLabel'))}: ${fmt((p.data&&p.data.value)||0)}`},
+    series:[{type:'map',map:'china_region',roam:false,selectedMode:false,data:regData,
+      label:{show:false},
+      emphasis:{label:{show:false},itemStyle:{borderColor:'#171512',borderWidth:1.6}}}]
+  },true);
+  const regKeys=[...REGION_ORDER.filter(k=>regionCount[k]!==undefined),...Object.keys(regionCount).filter(k=>!REGION_ORDER.includes(k))];
+  document.getElementById('regionLegend').innerHTML=regKeys.sort((a,b)=>regionCount[b]-regionCount[a]).map(k=>`<span class="map-legend-item"><i style="background:${regionColor(k)}"></i>${safe(val(k))}<b>${fmt(regionCount[k])}</b></span>`).join('');
+  /* ② Top 15 省份/地区地图 */
+  const top=Object.entries(provCount).sort((a,b)=>b[1]-a[1]).slice(0,15);
+  const topSet=new Set(top.map(x=>x[0]));
+  const maxV=Math.max(2,...Object.values(provCount),0);
+  const provData=GEO_NAMES.map(n=>{
+    const c=provCount[n]||0;
+    const d={name:n,value:c};
+    if(c&&topSet.has(n))d.label={show:true,formatter:`${provLocal(n)}\n${c}`,fontSize:10,fontWeight:700,color:'#171512',lineHeight:12,textBorderColor:'#fff',textBorderWidth:3};
+    return d;
+  });
+  getMap('provinceMap').setOption({
+    textStyle:{fontFamily},
+    tooltip:{trigger:'item',formatter:p=>`<b>${safe(provLocal(p.name))}</b><br>${safe(t('recordsLabel'))}: ${fmt((p.data&&p.data.value)||0)}`},
+    visualMap:{type:'continuous',min:1,max:maxV,orient:'horizontal',left:'center',bottom:2,itemWidth:12,itemHeight:150,text:[fmt(maxV),'1'],calculable:false,
+      inRange:{color:['#cfeae4','#5fb7a9','#0f766e','#0a4a45']},outOfRange:{color:['#e9e4da']},textStyle:{color:'#7b7468',fontSize:11}},
+    series:[{type:'map',map:'china_mou',roam:false,selectedMode:false,data:provData,
+      label:{show:false},
+      itemStyle:{borderColor:'#fff',borderWidth:.8},
+      emphasis:{label:{show:false},itemStyle:{borderColor:'#171512',borderWidth:1.4}}}]
+  },true);
+}
+window.addEventListener('resize',()=>Object.values(MAPS).forEach(m=>m.resize()));
 function updateAll(){currentRows=filteredRows();setKpis(currentRows);drawOverview(currentRows);drawRegion(currentRows);drawTimeline(currentRows);drawDetails(currentRows);drawQuality(currentRows)}
 function downloadCSV(){const headers=LANG==='ko'?['No','중문명','한국어명','성/지역','중국 권역','Campus','Program Model','Direction','Signed Year','End Year','Status','Counterparty Type','Notes']:LANG==='en'?['No','Chinese Name','Korean Name','Province/Area','China Region','Campus','Program Model','Direction','Signed Year','End Year','Status','Counterparty Type','Notes']:['No','中文名称','韩文名称','省份/地区','中国区域','Campus','Program Model','Direction','Signed Year','End Year','Status','Counterparty Type','Notes'];const rows=currentRows.map(r=>[r.no,r.chineseName,r.koreanName,LANG==='zh'?r.province:val(r.province),LANG==='zh'?r.region:val(r.region),r.campus,r.programModel,LANG==='zh'?r.direction:val(r.direction),r.signedRaw,r.endRaw,LANG==='zh'?r.status:val(r.status),LANG==='zh'?r.counterpartyType:val(r.counterpartyType),r.notes]);const csv=[headers,...rows].map(row=>row.map(v=>`"${String(v??'').replaceAll('"','""')}"`).join(',')).join('\n');const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=LANG==='ko'?'china_mou_filtered_ko.csv':LANG==='en'?'china_mou_filtered_en.csv':'china_mou_filtered_zh.csv';a.click();URL.revokeObjectURL(url)}
-document.querySelectorAll('.nav button').forEach(btn=>{btn.addEventListener('click',()=>{document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));btn.classList.add('active');document.getElementById(btn.dataset.page).classList.add('active');setTimeout(()=>Object.values(charts).forEach(c=>c.resize()),60)})});
+document.querySelectorAll('.nav button').forEach(btn=>{btn.addEventListener('click',()=>{document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));btn.classList.add('active');document.getElementById(btn.dataset.page).classList.add('active');setTimeout(()=>{Object.values(charts).forEach(c=>c.resize());Object.values(MAPS).forEach(m=>m.resize())},60)})});
 async function bootstrapDashboard(){
   // 清掉旧版留在这台浏览器里的暂存资料与 GitHub Token（新版不再使用）
   ['mouPdfOverrides_v1','mouGithubToken_v1'].forEach(k=>localStorage.removeItem(k));
